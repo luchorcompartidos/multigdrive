@@ -260,7 +260,11 @@ class _AnalyzerPageState extends State<AnalyzerPage> with SingleTickerProviderSt
     final target = await showModalBottomSheet<Object>(
       context: context,
       showDragHandle: true,
+      isScrollControlled: true,
       builder: (ctx) => SafeArea(
+        child: ConstrainedBox(
+          constraints: BoxConstraints(maxHeight: MediaQuery.sizeOf(ctx).height * 0.85),
+          child: SingleChildScrollView(
         child: Column(mainAxisSize: MainAxisSize.min, children: [
           ListTile(
             leading: const Icon(Icons.description_outlined),
@@ -275,6 +279,8 @@ class _AnalyzerPageState extends State<AnalyzerPage> with SingleTickerProviderSt
               onTap: () => Navigator.pop(ctx, a),
             ),
         ]),
+          ),
+        ),
       ),
     );
     if (target == null || !mounted) return;

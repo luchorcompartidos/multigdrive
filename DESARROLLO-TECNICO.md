@@ -176,5 +176,6 @@ Guía de Google Cloud: doc "Guía Google Cloud — Multi G-DRIVE Admin (E0)".
 | E27 (mejora) | v0.3.4–v0.3.8 | Equipo ↔ Drive: buscador, filtros (tipo, cuenta, carpeta, tamaño, copias) y orden; abrir la carpeta eligiendo el explorador (con "Recordar"); sin Files de Google; archivo a la vista |
 | E28 | v0.3.9 | Arrastrar y soltar (Windows/web → Copiar; segundo panel → Mover/Copiar; links de Drive) y Subir archivos/carpetas en cada carpeta |
 | E29 | v0.3.10 | Carpetas vacías con sufijo `_{VACIA}` (se agrega/saca al indexar, actualizar o reindexar; también al agregar cuenta) y botón "Actualizar" que reindexa todas las cuentas (la activa primero) con aviso final |
+| E30 | v0.3.11 | Hoja de detalle de archivo/carpeta (y la de exportar del analizador) con altura máxima del 85 % y desplazable: en el celular los botones de abajo quedaban cortados |
 
 Plan visual: Whiteboard "Multi G-DRIVE Admin Explorer&Analyzer — MVP y Entregables".

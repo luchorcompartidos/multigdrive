@@ -49,12 +49,17 @@ void openInDrive(DriveItem it) {
 void showItemDetails(BuildContext context, Account account, AccountIndex idx, DriveItem it) {
   final accountTitle = account.title;
   final path = idx.pathTo(idx.parentOf[it.id] ?? topId).map((p) => p.name).join(' / ');
+  // Hoja con altura máxima y desplazable: en pantallas chicas (celular) los botones
+  // de abajo quedaban cortados y no se podían tocar.
   showModalBottomSheet<void>(
     context: context,
     showDragHandle: true,
+    isScrollControlled: true,
     builder: (ctx) => SafeArea(
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(20, 0, 20, 16),
+      child: ConstrainedBox(
+        constraints: BoxConstraints(maxHeight: MediaQuery.sizeOf(ctx).height * 0.85),
+        child: SingleChildScrollView(
+        padding: const EdgeInsets.fromLTRB(20, 0, 20, 24),
         child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start,
             children: [
           Row(children: [
@@ -85,6 +90,7 @@ void showItemDetails(BuildContext context, Account account, AccountIndex idx, Dr
             ...uploadButtons(context, account, idx, it, () => Navigator.pop(ctx)),
           ]),
         ]),
+        ),
       ),
     ),
   );

@@ -17,32 +17,36 @@
 | URL publicada | https://luchorcompartidos.github.io/multigdrive/ (rama `gh-pages`) |
 | Tipo | Flutter: Android APK + Windows (.exe instalador y .zip portable) + Web (limitada: acceso ~1 h, índice no persiste) |
 | Estado | Prototipo (casi todo verificado solo compilando; faltan pruebas con cuentas reales) |
-| Última versión (Release) | v0.3.9 — 2026-12-09 |
+| Última versión (Release) | v0.3.10 — 2026-12-10 |
 | Se conecta con | Google Drive API (y Gmail para "Gmail pesado"), proyecto de Google Cloud `multi-gdrive-admin`; Mi Panel |
 | Dispositivos viejos (Android 5/6) | Sin definir (preguntado el 2026-12-09) |
 
 Mi Panel: filas `https://luchorcompartidos.github.io/multigdrive/` y `github-apk:luchorcompartidos/multigdrive`.
 
 ## 2. Etapa actual
-**E28 — Arrastrar y soltar + Subir archivos/carpetas (v0.3.9)**
-- Objetivo: copiar o mover arrastrando, y subir desde el equipo a cualquier carpeta de cualquier cuenta.
+**E29 — Carpetas vacías `_{VACIA}` + botón "Actualizar" (v0.3.10)**
+- Objetivo: marcar en Drive las carpetas sin archivos y reindexar todas las cuentas con un solo botón.
 - Hecho:
-  - Soltar archivos/carpetas del Explorador de Windows (y del sistema, en la web) en la carpeta abierta → **Copiar** (sube, con confirmación).
-  - "Segundo panel" (botón ▯▯ arriba, pantallas de 600 px o más): arrastrar entre cuentas o carpetas. Misma cuenta → **Mover** marcado; otra cuenta → **Copiar** marcado. También se suelta en filas de carpetas y en la ruta de arriba.
-  - Links de Google Drive: soltarlos desde una pestaña de Drive (solo web) o pegarlos (menú Subir → "Copiar desde links de Drive…", todas).
-  - Menú **Subir** (⇧) en la carpeta abierta y "Subir archivos/carpeta aquí" en el detalle de cada carpeta, con el selector de archivos del sistema.
+  - Al indexar (también al **agregar una cuenta**, que ahora se indexa sola), actualizar o reindexar: carpeta propia sin ningún archivo en todo su árbol
+    (aunque tenga subcarpetas vacías) → se le agrega `_{VACIA}`; si tiene el sufijo y aparece algún archivo en cualquier nivel → se le saca.
+  - Botón **Actualizar** (⟳) en el panel principal y en el explorador: reindexa por completo la cuenta activa (la del explorador) y después las demás;
+    al final, aviso de 3 s "Se reindexaron TODAS las cuentas" (con cuántas carpetas se marcaron/desmarcaron).
 - En curso: nada; falta probar en los equipos.
 
 ## 3. Próximos pasos
-1. Probar v0.3.9: soltar desde Windows (archivos y una carpeta con subcarpetas), dos paneles (misma cuenta y otra cuenta), un link de Drive en la web, Subir archivos y Subir carpeta en PC, celular y tablets.
-2. Definir "Dispositivos viejos" (si la app tiene que andar en las tablets con Android 5/6).
-3. Pruebas reales del resto de las funciones (desde E5) y correcciones (mandar capturas).
+1. Probar v0.3.10: carpeta vacía, carpeta con solo subcarpetas vacías (las dos llevan `_{VACIA}`), subir un archivo a una de ellas y "Actualizar"
+   (se les saca el sufijo a ella y a las de arriba); botón Actualizar desde el explorador parado en una cuenta (esa va primero) y el aviso final.
+2. Probar v0.3.9 (arrastrar y soltar, dos paneles, links de Drive, Subir archivos/carpeta) en PC, celular y tablets.
+3. Definir "Dispositivos viejos" (si la app tiene que andar en las tablets con Android 5/6).
+4. Pruebas reales del resto de las funciones (desde E5) y correcciones (mandar capturas).
 
 ## 4. Decisiones tomadas
 - 2026-11 Abrir carpetas en Android con selector propio de exploradores (no hay forma estándar); archivo "a la vista" solo en Windows — ver `DESARROLLO-TECNICO.md` A.2.
 - 2026-12-09 Arrastrar y soltar con `desktop_drop` 0.8.x (la 0.9 choca con `file_picker`/`share_plus` por `cross_file`) — ver A.3.
 - 2026-12-09 Desde el sistema siempre **Copiar**; entre paneles de la misma cuenta **Mover**; entre cuentas **Copiar** (Mover = copiar + original a la papelera). Siempre se confirma.
 - 2026-12-09 No se puede arrastrar entre dos ventanas/pestañas distintas de la app (límite de Flutter) → "Segundo panel" dentro de la misma ventana.
+- 2026-12-10 Carpetas vacías: solo las propias; vacía = sin archivos en todo el árbol; los renombres no van al Historial — ver `DESARROLLO-TECNICO.md` A.4.
+- 2026-12-10 "Actualizar" ahora reindexa todo (antes solo la cuota); la cuenta activa es la del último panel del explorador usado.
 - 2026-12-09 En Android, soltar desde otras apps va apagado (llegan URIs que no se pueden leer); en el .exe los links de Chrome no llegan → pegar links.
 
 ## 5. Pendientes / dudas abiertas
@@ -67,6 +71,7 @@ Mi Panel: filas `https://luchorcompartidos.github.io/multigdrive/` y `github-apk
 - v0.2.0–v0.2.3 (E23–E26) — Mi Drive total, subir a la cuenta con más lugar, discos virtuales, unidad de Windows.
 - v0.3.0–v0.3.8 (E27) — Equipo ↔ Drive, buscador/filtros, abrir carpeta con el explorador elegido.
 - v0.3.9 2026-12-09 — arrastrar y soltar (Windows/web, segundo panel, links de Drive) y Subir archivos/carpetas en cada carpeta.
+- v0.3.10 2026-12-10 — carpetas vacías `_{VACIA}` y botón Actualizar (reindexa todas las cuentas, la activa primero).
 
 ---
 *Al cerrar cada sesión: actualizar secciones 1, 2, 3 y 7 (y el detalle nuevo en `DESARROLLO-TECNICO.md`), y subir el archivo al repo.*

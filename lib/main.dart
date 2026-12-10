@@ -101,6 +101,7 @@ class _HomePageState extends State<HomePage> {
     DriveActions.store = store;
     DriveActions.indexes = _indexes;
     unifiedUpload = uploadInto;
+    reindexAllAccounts = _reindexAll;
     indexChanged.addListener(_onIndexChange);
     Offline.changed.addListener(_onIndexChange);
     // Android: la cuenta vuelve desde el navegador.
@@ -108,12 +109,13 @@ class _HomePageState extends State<HomePage> {
       (r) => _run(() async {
         final a = await store.addFromAuth(r);
         _snack('Cuenta conectada: ${a.email}');
+        _indexIfNew(a);
       }),
       onError: (Object e) => _snack('Error: $e'),
     );
     WidgetsBinding.instance.addPostFrameCallback((_) async {
       if (widget.pending != null) {
-        await _run(() => store.addFromAuth(widget.pending!));
+        await _run(() async => _indexIfNew(await store.addFromAuth(widget.pending!)));
       } else {
         await _refreshAll();
       }
@@ -209,18 +211,90 @@ class _HomePageState extends State<HomePage> {
         if (r != null) {
           final a = await store.addFromAuth(r);
           _snack('Cuenta conectada: ${a.email}');
+          _indexIfNew(a);
         }
       });
 
-  Future<void> _index(Account a) async {
-    if (_indexes.progress.containsKey(a.email)) return;
+  /// Al agregar una cuenta se indexa (y se marcan sus carpetas vacías).
+  void _indexIfNew(Account a) {
+    if (!_indexes.loaded.containsKey(a.email)) _index(a);
+  }
+
+  /// Marca/desmarca carpetas vacías (`_{VACIA}`) después de indexar o actualizar.
+  Future<EmptyResult?> _markEmpty(Account a, {bool quiet = false}) async {
+    final idx = _indexes.loaded[a.email];
+    if (idx == null) return null;
+    try {
+      final r = await EmptyFolders.apply(a, idx);
+      if (!quiet && r.any) _snack('${a.title}: carpetas vacías: $r');
+      return r;
+    } catch (e) {
+      if (!quiet) _snack('${a.title}: no se pudieron marcar las carpetas vacías ($e)');
+      return null;
+    }
+  }
+
+  /// "Actualizar": reindexa por completo la cuenta activa y después las demás, en orden.
+  Future<void> _reindexAll() async {
+    if (reindexing.value || store.accounts.isEmpty) return;
+    reindexing.value = true;
+    if (mounted) setState(() => _busy = true);
+    try {
+      final all = List.of(store.accounts);
+      final act = activeAccountEmail;
+      final ordered = [
+        ...all.where((a) => a.email == act),
+        ...all.where((a) => a.email != act),
+      ];
+      final failed = <String>[];
+      var added = 0, removed = 0;
+      for (final a in ordered) {
+        try {
+          await store.refreshQuota(a);
+        } catch (_) {}
+        if (!await _index(a, quiet: true)) {
+          failed.add(a.title);
+          continue;
+        }
+        final r = await _markEmpty(a, quiet: true);
+        added += r?.added ?? 0;
+        removed += r?.removed ?? 0;
+      }
+      await Usage.record(store.accounts);
+      final extra = (added + removed) == 0
+          ? ''
+          : '\nCarpetas vacías: $added marcadas, $removed desmarcadas';
+      final text = failed.isEmpty
+          ? 'Se reindexaron TODAS las cuentas$extra'
+          : 'Se reindexaron ${ordered.length - failed.length} de ${ordered.length} cuentas '
+              '(fallaron: ${failed.join(', ')})$extra';
+      if (mounted) {
+        ScaffoldMessenger.of(context)
+          ..hideCurrentSnackBar()
+          ..showSnackBar(SnackBar(content: Text(text), duration: const Duration(seconds: 3)));
+      }
+    } finally {
+      reindexing.value = false;
+      indexChanged.value++;
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  Future<bool> _index(Account a, {bool quiet = false}) async {
+    if (_indexes.progress.containsKey(a.email)) return false;
     try {
       final idx = await _indexes.build(a.email, () => store.tokenFor(a), () {
         if (mounted) setState(() {});
       });
-      _snack('${a.title}: ${idx.fileCount} archivos indexados');
+      indexChanged.value++;
+      if (!quiet) {
+        _snack('${a.title}: ${idx.fileCount} archivos indexados');
+        await _markEmpty(a);
+      }
+      return true;
     } catch (e) {
-      _snack('${a.title}: no se pudo indexar ($e)');
+      if (!quiet) _snack('${a.title}: no se pudo indexar ($e)');
+      return false;
     }
   }
 
@@ -236,6 +310,7 @@ class _HomePageState extends State<HomePage> {
     }
     indexChanged.value++;
     if (!quiet) _snack(n == 0 ? '${a.title}: el índice ya estaba al día' : '${a.title}: $n cambios aplicados');
+    await _markEmpty(a, quiet: quiet);
   }
 
   Future<void> _indexAll() async {
@@ -552,8 +627,8 @@ class _HomePageState extends State<HomePage> {
             icon: const Icon(Icons.search),
           ),
           IconButton(
-            tooltip: 'Actualizar',
-            onPressed: _busy || accounts.isEmpty ? null : _refreshAll,
+            tooltip: 'Actualizar: reindexar todas las cuentas',
+            onPressed: _busy || accounts.isEmpty ? null : _reindexAll,
             icon: const Icon(Icons.refresh),
           ),
           PopupMenuButton<String>(

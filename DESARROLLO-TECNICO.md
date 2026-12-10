@@ -76,6 +76,27 @@ Decisiones:
   `lib/local_files/` (parte de Windows/Android y parte web), `lib/explorer.dart` (`ExplorerPane`, segundo panel).
   `DriveActions.copyToAccount` ahora acepta carpeta destino (`destParent`) y la misma cuenta (`copyFile`).
 
+### A.4 Carpetas vacías `_{VACIA}` y botón "Actualizar" (v0.3.10)
+- Regla (pedida por el usuario): una carpeta está **vacía** si no tiene **ningún archivo en todo su árbol**
+  (aunque tenga subcarpetas, si todas están vacías). Vacía y sin sufijo → se renombra agregando `_{VACIA}`.
+  Con el sufijo y con al menos un archivo en algún nivel → se le saca el sufijo (se conserva el resto del nombre).
+  Una carpeta que solo tiene subcarpetas vacías **conserva** el sufijo.
+- Se usa `DriveItem.files` (archivos a cualquier nivel, ya calculado en `_sum`). Cuentan como archivo los Documentos de Google,
+  los accesos directos y los archivos ajenos dentro de la carpeta; lo que está en la papelera no cuenta.
+- Solo carpetas **propias** (`ownedByMe`), fuera de la papelera; nunca "Mi unidad" ni las ubicaciones virtuales.
+  Las carpetas compartidas de otros dueños no se tocan. Si quitar el sufijo dejaría el nombre vacío, no se renombra.
+- Cuándo corre (`_markEmpty` en `main.dart` → `EmptyFolders.apply` en `actions.dart`): al indexar (también al **agregar una cuenta**,
+  que ahora se indexa sola), al "Actualizar índice" (también el automático al abrir la app), en "Reindexar todo" y en "Actualizar".
+  No corre tras mover/copiar/subir dentro del explorador (eso no reindexa): se corrige en la próxima actualización.
+- Renombra de a 8 en paralelo con `PATCH files/{id}`; los errores se cuentan ("sin poder renombrar") y no frenan.
+  **No** se anota en el Historial (serían cientos de entradas); los renombres aparecen como cambios en la próxima actualización incremental.
+- Botón **"Actualizar"** (⟳) en el panel principal y en la barra del explorador: reindexa **por completo** (y renueva la cuota)
+  primero la cuenta activa (`activeAccountEmail`, la del último panel del explorador tocado/abierto) y después las demás en orden;
+  al final marca las carpetas vacías de cada una y muestra un aviso de 3 s "Se reindexaron TODAS las cuentas"
+  (o cuáles fallaron, y cuántas carpetas se marcaron/desmarcaron). Antes ese botón solo renovaba la cuota.
+- El explorador ahora toma siempre el índice vigente (`DriveActions.indexes.loaded`), así que un reindexado completo
+  con el explorador abierto se ve sin cerrarlo.
+
 ## B. Google Cloud y secrets
 Proyecto `multi-gdrive-admin` · Google Auth Platform · **Producción sin verificar** (aviso "Google no verificó esta app").
 
@@ -98,8 +119,8 @@ Guía de Google Cloud: doc "Guía Google Cloud — Multi G-DRIVE Admin (E0)".
 | `lib/auth/` | Inicio de sesión: Windows (127.0.0.1 + PKCE, cliente Escritorio), Android (cliente Web → página web → `com.luchorcompartidos.multigdrive://oauth`), web (token implícito) |
 | `lib/accounts.dart` | Cuentas, tokens en almacenamiento seguro, renovación, cuota (`about.get`) |
 | `lib/drive_index.dart`, `lib/index_storage/` | Índice por cuenta (gzip en el equipo), árbol, tamaños por carpeta, actualización por Changes API |
-| `lib/actions.dart` | Papelera, restaurar, vaciar, mover, renombrar, crear carpeta, copiar/mover entre cuentas (con carpeta destino), pasar la propiedad, Sheets, lotes con progreso |
-| `lib/main.dart` | Panel principal, menú ⋮, ajustes |
+| `lib/actions.dart` | Papelera, restaurar, vaciar, mover, renombrar, crear carpeta, copiar/mover entre cuentas (con carpeta destino), pasar la propiedad, Sheets, lotes con progreso; carpetas vacías `_{VACIA}` (`EmptyFolders`); cuenta activa y "Actualizar" (`activeAccountEmail`, `reindexAllAccounts`) |
+| `lib/main.dart` | Panel principal, menú ⋮, ajustes; indexar/actualizar + marcar carpetas vacías; "Actualizar" (`_reindexAll`) |
 | `lib/side_tree.dart` | Barra lateral (árbol de cuentas) |
 | `lib/explorer.dart` | Explorador por cuenta (`ExplorerPage` con uno o dos `ExplorerPane`), arrastrar y soltar, menú Subir, búsqueda global, hoja de detalle |
 | `lib/drag_drop.dart` | Soltar elementos de Drive (entre paneles o desde links): Copiar/Mover según el caso |
@@ -154,5 +175,6 @@ Guía de Google Cloud: doc "Guía Google Cloud — Multi G-DRIVE Admin (E0)".
 | E27 | v0.3.0–v0.3.3 | Equipo ↔ Drive: niveles Exacto/Idéntico/Parecido, copiar rutas y links, abrir carpetas, compartidos conmigo opcionales con dueño |
 | E27 (mejora) | v0.3.4–v0.3.8 | Equipo ↔ Drive: buscador, filtros (tipo, cuenta, carpeta, tamaño, copias) y orden; abrir la carpeta eligiendo el explorador (con "Recordar"); sin Files de Google; archivo a la vista |
 | E28 | v0.3.9 | Arrastrar y soltar (Windows/web → Copiar; segundo panel → Mover/Copiar; links de Drive) y Subir archivos/carpetas en cada carpeta |
+| E29 | v0.3.10 | Carpetas vacías con sufijo `_{VACIA}` (se agrega/saca al indexar, actualizar o reindexar; también al agregar cuenta) y botón "Actualizar" que reindexa todas las cuentas (la activa primero) con aviso final |
 
 Plan visual: Whiteboard "Multi G-DRIVE Admin Explorer&Analyzer — MVP y Entregables".

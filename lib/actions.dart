@@ -10,6 +10,78 @@ import 'history.dart';
 /// Avisa a las pantallas abiertas que cambió algún índice.
 final indexChanged = ValueNotifier<int>(0);
 
+/// Cuenta "activa": la del explorador donde se está parado (la usa "Actualizar").
+String? activeAccountEmail;
+
+/// "Actualizar": reindexa por completo todas las cuentas (la activa primero).
+/// La define el panel principal; true mientras está corriendo.
+Future<void> Function()? reindexAllAccounts;
+final reindexing = ValueNotifier<bool>(false);
+
+/// Resultado de marcar/desmarcar carpetas vacías.
+class EmptyResult {
+  int added = 0;
+  int removed = 0;
+  int failed = 0;
+  bool get any => added > 0 || removed > 0 || failed > 0;
+  @override
+  String toString() => [
+        if (added > 0) '$added marcadas',
+        if (removed > 0) '$removed desmarcadas',
+        if (failed > 0) '$failed sin poder renombrar',
+      ].join(', ');
+}
+
+/// Carpetas vacías: sin ningún archivo en todo su árbol (aunque tengan subcarpetas vacías)
+/// llevan el sufijo `_{VACIA}`; si después aparece algún archivo, se les saca.
+/// Solo carpetas propias, fuera de la papelera (no Mi unidad). No va al Historial.
+class EmptyFolders {
+  static const suffix = '_{VACIA}';
+
+  static Future<EmptyResult> apply(Account a, AccountIndex idx) async {
+    final r = EmptyResult();
+    final todo = <(DriveItem, String)>[];
+    for (final it in idx.items.values) {
+      if (!it.isFolder || it.isVirtual || it.id == idx.rootId || it.trashed || !it.mine) continue;
+      final empty = it.files == 0;
+      final has = it.name.endsWith(suffix);
+      if (empty && !has) {
+        todo.add((it, '${it.name}$suffix'));
+      } else if (!empty && has) {
+        final base = it.name.substring(0, it.name.length - suffix.length);
+        if (base.isNotEmpty) todo.add((it, base));
+      }
+    }
+    if (todo.isEmpty) return r;
+    for (var i = 0; i < todo.length; i += 8) {
+      await Future.wait(todo.skip(i).take(8).map((t) async {
+        final (it, name) = t;
+        try {
+          await DriveActions._call(a, 'PATCH', '/drive/v3/files/${it.id}',
+              query: {'fields': 'id'}, body: {'name': name});
+          idx.items[it.id] = DriveItem(it.id, name, it.mime, it.size, it.quota, it.parent,
+              it.modified, it.md5, it.trashed, it.mine);
+          if (name.endsWith(suffix)) {
+            r.added++;
+          } else {
+            r.removed++;
+          }
+        } on NeedsMorePermission {
+          rethrow;
+        } catch (_) {
+          r.failed++;
+        }
+      }));
+    }
+    if (r.added + r.removed > 0) {
+      idx.rebuild();
+      await DriveActions.indexes.save(a.email);
+      indexChanged.value++;
+    }
+    return r;
+  }
+}
+
 class NeedsMorePermission implements Exception {
   @override
   String toString() => 'Para hacer cambios, volvé a conectar esta cuenta '

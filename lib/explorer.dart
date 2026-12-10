@@ -254,6 +254,17 @@ class _ExplorerPageState extends State<ExplorerPage> {
         appBar: AppBar(
           title: Text(_split ? 'Dos paneles' : widget.account.title, overflow: TextOverflow.ellipsis),
           actions: [
+            ValueListenableBuilder<bool>(
+              valueListenable: reindexing,
+              builder: (_, busy, __) => IconButton(
+                tooltip: 'Actualizar: reindexar esta cuenta y después las demás',
+                icon: busy
+                    ? const SizedBox(
+                        width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2))
+                    : const Icon(Icons.refresh),
+                onPressed: busy || reindexAllAccounts == null ? null : () => reindexAllAccounts!(),
+              ),
+            ),
             sidebarButton(context),
             if (canSplit || _split)
               IconButton(
@@ -324,7 +335,8 @@ class ExplorerPaneState extends State<ExplorerPane> {
   Set<String>? _sel; // ids seleccionados (null = sin modo selección)
   bool _sysHover = false; // arrastre desde el sistema encima del panel
 
-  AccountIndex get idx => widget.index;
+  /// Siempre el índice vigente (tras "Actualizar" / "Reindexar todo" se reemplaza).
+  AccountIndex get idx => DriveActions.indexes.loaded[widget.account.email] ?? widget.index;
   Account get account => widget.account;
 
   bool _selectable(DriveItem it) => !it.isVirtual && it.mine;
@@ -351,6 +363,11 @@ class ExplorerPaneState extends State<ExplorerPane> {
     return false;
   }
 
+  void _activate() {
+    activeAccountEmail = widget.account.email;
+    widget.onActivate?.call();
+  }
+
   void _go(String id) => setState(() {
         _current = id;
         _sel = null;
@@ -375,6 +392,7 @@ class ExplorerPaneState extends State<ExplorerPane> {
   void initState() {
     super.initState();
     _live.add(this);
+    activeAccountEmail = widget.account.email;
     indexChanged.addListener(_onChange);
     listenLinkDrops(_routeLinkDrop);
   }
@@ -462,7 +480,7 @@ class ExplorerPaneState extends State<ExplorerPane> {
   }
 
   Future<void> _onDriveDrop(DriveDrag d, String destId) async {
-    widget.onActivate?.call();
+    _activate();
     await dropDriveItems(context, d, account, idx, destId);
     if (mounted) setState(() => _sel = null);
   }
@@ -629,7 +647,7 @@ class ExplorerPaneState extends State<ExplorerPane> {
       affinity: defaultTargetPlatform == TargetPlatform.android ? Axis.horizontal : null,
       feedback: _dragFeedback(items),
       childWhenDragging: Opacity(opacity: 0.4, child: w),
-      onDragStarted: widget.onActivate,
+      onDragStarted: _activate,
       child: w,
     );
   }
@@ -783,7 +801,7 @@ class ExplorerPaneState extends State<ExplorerPane> {
     ]);
 
     return Listener(
-      onPointerDown: (_) => widget.onActivate?.call(),
+      onPointerDown: (_) => _activate(),
       child: DropTarget(
         enable: canDropFromSystem && _routeActive,
         onDragEntered: (_) {

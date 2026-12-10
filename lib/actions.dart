@@ -232,19 +232,24 @@ class DriveActions {
   /// Copia un archivo a "Mi unidad" de otra cuenta (y opcionalmente lo manda a la papelera).
   /// Se comparte un momento como lector con la cuenta destino, que hace la copia.
   static Future<void> copyToAccount(Account from, DriveItem it, Account to,
-      {bool move = false}) async {
+      {bool move = false, String destParent = 'root'}) async {
     if (it.isFolder) throw Exception('Por ahora se copian archivos, no carpetas.');
+    if (from.email == to.email) {
+      await copyFile(from, it, destParent);
+      if (move) await setTrashed(from, it, true);
+      return;
+    }
     final perm = await _call(from, 'POST', '/drive/v3/files/${it.id}/permissions',
         query: {'sendNotificationEmail': 'false', 'fields': 'id'},
         body: {'role': 'reader', 'type': 'user', 'emailAddress': to.email});
     try {
       final copy = await _call(to, 'POST', '/drive/v3/files/${it.id}/copy',
-          query: {'fields': fileFields}, body: {'name': it.name, 'parents': ['root']});
+          query: {'fields': fileFields}, body: {'name': it.name, 'parents': [destParent]});
       await History.add('copy', from, it, to: to, undo: {'newId': copy['id']});
       final dest = indexes.loaded[to.email];
       if (dest != null) {
         final c = DriveItem.fromApi(copy);
-        dest.items[c.id] = c.copyWith(parent: dest.rootId);
+        dest.items[c.id] = c.copyWith(parent: destParent == 'root' ? dest.rootId : destParent);
         await _changed(to.email);
       }
     } finally {
@@ -253,6 +258,19 @@ class DriveActions {
       } catch (_) {}
     }
     if (move) await setTrashed(from, it, true);
+  }
+
+  /// Copia un archivo dentro de la misma cuenta, en [destParent].
+  static Future<void> copyFile(Account a, DriveItem it, String destParent) async {
+    final copy = await _call(a, 'POST', '/drive/v3/files/${it.id}/copy',
+        query: {'fields': fileFields}, body: {'name': it.name, 'parents': [destParent]});
+    await History.add('copy', a, it, to: a, undo: {'newId': copy['id']});
+    final idx = indexes.loaded[a.email];
+    if (idx != null) {
+      final c = DriveItem.fromApi(copy);
+      idx.items[c.id] = c.copyWith(parent: destParent == 'root' ? idx.rootId : destParent);
+    }
+    await _changed(a.email);
   }
 }
 

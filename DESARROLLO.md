@@ -26,13 +26,13 @@ Mi Panel: filas `https://luchorcompartidos.github.io/multigdrive/` y `github-apk
 - Objetivo: que se puedan ver y tocar todos los botones de la hoja de detalle de un archivo/carpeta.
 - Hecho: la hoja ocupa como máximo el 85 % de la pantalla y se desplaza (deslizar hacia arriba para ver los botones de abajo:
   Mover a otra cuenta, Subir archivos/carpeta aquí, etc.). Lo mismo en la hoja "Exportar" del analizador.
-- En curso: nada; falta probar en los equipos.
+- Probado 2026-12-11: OK en celular y PC. Falta en tablets (va con el pendiente 3).
 
 ## 3. Pendientes (en orden: el primero es la próxima tarea)
-1. Probar v0.3.11 en el celular: tocar una carpeta, deslizar la hoja hasta el final y que se vean y respondan todos los botones (también en tablets y PC) — listo cuando: el usuario confirma o manda capturas de lo que falla.
-2. Probar v0.3.10: carpeta vacía, carpeta con solo subcarpetas vacías (las dos llevan `_{VACIA}`), subir un archivo a una de ellas y "Actualizar"
-   (se les saca el sufijo a ella y a las de arriba); botón Actualizar desde el explorador parado en una cuenta (esa va primero) y el aviso final.
-3. Probar v0.3.9 (arrastrar y soltar, dos paneles, links de Drive, Subir archivos/carpeta) en PC, celular y tablets.
+1. Probar v0.3.10: carpeta vacía, carpeta con solo subcarpetas vacías (las dos llevan `_{VACIA}`), subir un archivo a una de ellas y "Actualizar"
+   (se les saca el sufijo a ella y a las de arriba); botón Actualizar desde el explorador parado en una cuenta (esa va primero) y el aviso final — listo cuando: el usuario confirma o manda capturas de lo que falla.
+2. Probar v0.3.9 (arrastrar y soltar, dos paneles, links de Drive, Subir archivos/carpeta) en PC, celular y tablets.
+3. Probar en las tablets la hoja de detalle desplazable (v0.3.11; en celular y PC ya anduvo).
 4. Definir "Dispositivos viejos" (si la app tiene que andar en las tablets con Android 5/6).
 5. Pruebas reales del resto de las funciones (desde E5) y correcciones (mandar capturas).
 - Dudas abiertas / pendientes sin orden:

@@ -3,6 +3,7 @@
 > Historial de versiones, lo más nuevo arriba. No se lee salvo necesidad. Detalle completo por entrega: `DESARROLLO-TECNICO.md` D.
 > Movido desde la sección 7 de `DESARROLLO.md` el 2026-12-11 (migración a CLAUDE.md), sin cambios en el contenido.
 
+- v0.3.12 2026-12-11 — "Guardar en Windows/Android…" y arrastrar al Explorador de Windows (ícono ⠿).
 - v0.3.11 2026-12-10 — hoja de detalle desplazable (en el celular los botones de abajo quedaban cortados).
 - v0.3.10 2026-12-10 — carpetas vacías `_{VACIA}` y botón Actualizar (reindexa todas las cuentas, la activa primero).
 - v0.3.9 2026-12-09 — arrastrar y soltar (Windows/web, segundo panel, links de Drive) y Subir archivos/carpetas en cada carpeta.

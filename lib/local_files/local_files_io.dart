@@ -76,3 +76,13 @@ Future<LocalPick> expandDropped(List<DropItem> items) async {
   }
   return pick;
 }
+
+/// Carpeta del equipo donde guardar copias (null si se cancela).
+Future<String?> pickSaveFolder() async {
+  final path = await FilePicker.platform.getDirectoryPath(dialogTitle: 'Guardar en…');
+  if (path == null) return null;
+  if (!await _storagePermission()) {
+    throw Exception('Sin permiso para guardar archivos en el equipo.');
+  }
+  return path;
+}

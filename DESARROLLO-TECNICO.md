@@ -97,6 +97,22 @@ Decisiones:
 - El explorador ahora toma siempre el índice vigente (`DriveActions.indexes.loaded`), así que un reindexado completo
   con el explorador abierto se ve sin cerrarlo.
 
+### A.5 "Guardar en Windows/Android" y arrastrar al Explorador (v0.3.12)
+- **Guardar en…** (hoja de detalle y barra de selección; no en la web): elige una carpeta del equipo
+  (`file_picker`) y descarga ahí copias de archivos y carpetas (con subcarpetas, también las vacías).
+  Documentos de Google → Word/Excel/PowerPoint (PDF los dibujos); formularios, atajos, etc. se saltean y se avisa.
+  Nunca pisa: si ya existe, agrega " (1)". En Android usa el permiso de todos los archivos (como Subir).
+- **Arrastrar al Explorador** (solo .exe de Windows): ícono ⠿ al final de cada fila (fuera del arrastre interno,
+  que sigue igual). Windows necesita archivos reales al empezar el arrastre, así que el **primer** arrastre los
+  descarga a `%TEMP%\mgd_arrastrar` con progreso y avisa "volvé a arrastrar"; el segundo ya arrastra (Copiar).
+  Si hay selección y la fila está seleccionada, lleva toda la selección. Más de 2 GB: pide confirmar.
+- Código nativo propio (no paquete): `tool/windows/drag_out.cpp` (canal `mgd/arrastrar`, `SHDoDragDrop` con el
+  objeto de datos del Shell). `patch_platforms.py windows` lo copia a `windows/runner/` y lo registra.
+  Se descartó `super_drag_and_drop`: al arrastrar registra su propio destino de soltar en la ventana y anula el de
+  `desktop_drop` (soltar desde el Explorador dejaría de andar); además suma Rust a la compilación.
+- Si lo preparado se suelta sobre la misma app, se ignora (no se vuelve a subir).
+- Android: arrastrar hacia otra app no se hizo (en Android se usa "Guardar en Android").
+
 ## B. Google Cloud y secrets
 Proyecto `multi-gdrive-admin` · Google Auth Platform · **Producción sin verificar** (aviso "Google no verificó esta app").
 
@@ -123,6 +139,7 @@ Guía de Google Cloud: doc "Guía Google Cloud — Multi G-DRIVE Admin (E0)".
 | `lib/main.dart` | Panel principal, menú ⋮, ajustes; indexar/actualizar + marcar carpetas vacías; "Actualizar" (`_reindexAll`) |
 | `lib/side_tree.dart` | Barra lateral (árbol de cuentas) |
 | `lib/explorer.dart` | Explorador por cuenta (`ExplorerPage` con uno o dos `ExplorerPane`), arrastrar y soltar, menú Subir, búsqueda global, hoja de detalle |
+| `lib/save_local.dart`, `tool/windows/drag_out.*` | "Guardar en Windows/Android" y arrastrar al Explorador de Windows (canal `mgd/arrastrar`) |
 | `lib/drag_drop.dart` | Soltar elementos de Drive (entre paneles o desde links): Copiar/Mover según el caso |
 | `lib/local_upload.dart`, `lib/local_files/` | Subir archivos/carpetas del equipo (elegidos o soltados) |
 | `lib/analyzer.dart`, `lib/cleanup.dart` | Analizador (pesados, duplicados, tipos, viejos, papelera) y limpieza de duplicados |
@@ -177,5 +194,6 @@ Guía de Google Cloud: doc "Guía Google Cloud — Multi G-DRIVE Admin (E0)".
 | E28 | v0.3.9 | Arrastrar y soltar (Windows/web → Copiar; segundo panel → Mover/Copiar; links de Drive) y Subir archivos/carpetas en cada carpeta |
 | E29 | v0.3.10 | Carpetas vacías con sufijo `_{VACIA}` (se agrega/saca al indexar, actualizar o reindexar; también al agregar cuenta) y botón "Actualizar" que reindexa todas las cuentas (la activa primero) con aviso final |
 | E30 | v0.3.11 | Hoja de detalle de archivo/carpeta (y la de exportar del analizador) con altura máxima del 85 % y desplazable: en el celular los botones de abajo quedaban cortados |
+| E31 | v0.3.12 | "Guardar en Windows/Android…" (copia archivos/carpetas a una carpeta del equipo) y arrastrar con el ícono ⠿ al Explorador de Windows |
 
 Plan visual: Whiteboard "Multi G-DRIVE Admin Explorer&Analyzer — MVP y Entregables".

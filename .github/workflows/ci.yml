@@ -169,6 +169,7 @@ jobs:
           channel: stable
           cache: true
       - run: flutter create --project-name multigdrive --org com.luchorcompartidos --platforms=windows .
+      - run: python tool/patch_platforms.py windows
       - name: Compilar .exe
         shell: pwsh
         env:

@@ -1,6 +1,6 @@
 """Ajustes a las carpetas que genera `flutter create` en GitHub Actions.
 
-Uso: python3 tool/patch_platforms.py android|web
+Uso: python3 tool/patch_platforms.py android|web|signing|windows
 """
 import sys
 
@@ -360,5 +360,22 @@ def web():
     patch(i, BOOT_OLD, BOOT_NEW)
 
 
+def windows():
+    """Arrastrar desde la app al Explorador de Windows (canal mgd/arrastrar)."""
+    import shutil
+    for f in ("drag_out.h", "drag_out.cpp"):
+        shutil.copy(f"tool/windows/{f}", f"windows/runner/{f}")
+    c = "windows/runner/CMakeLists.txt"
+    patch(c, '"flutter_window.cpp"', '"flutter_window.cpp"\n  "drag_out.cpp"')
+    patch(c, '"dwmapi.lib")', '"dwmapi.lib" "shell32.lib" "ole32.lib" "uuid.lib")')
+    w = "windows/runner/flutter_window.cpp"
+    patch(w, '#include "flutter/generated_plugin_registrant.h"',
+          '#include "flutter/generated_plugin_registrant.h"\n#include "drag_out.h"')
+    patch(w, "  RegisterPlugins(flutter_controller_->engine());",
+          "  RegisterPlugins(flutter_controller_->engine());\n"
+          "  RegisterDragOut(flutter_controller_->engine()->messenger(), GetHandle(),\n"
+          "                  flutter_controller_->view()->GetNativeWindow());")
+
+
 if __name__ == "__main__":
-    {"android": android, "web": web, "signing": signing}[sys.argv[1]]()
+    {"android": android, "web": web, "signing": signing, "windows": windows}[sys.argv[1]]()

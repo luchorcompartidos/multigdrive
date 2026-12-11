@@ -93,3 +93,6 @@ Future<LocalPick> expandDropped(List<DropItem> items) async {
   }
   return pick;
 }
+
+/// Web: no se puede elegir una carpeta del equipo para guardar.
+Future<String?> pickSaveFolder() async => null;

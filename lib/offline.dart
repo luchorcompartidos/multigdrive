@@ -97,9 +97,10 @@ class Offline {
       !it.isVirtual &&
       (!it.mime.startsWith('application/vnd.google-apps.') || _export(it.mime) != null);
 
-  /// Descarga (o vuelve a descargar) un archivo al equipo.
-  static Future<void> save(Account a, DriveItem it, {bool notify = true}) async {
-    if (!canSave(it)) throw Exception('"${it.name}" no se puede guardar sin conexión.');
+  /// Abre la descarga de un archivo de Drive (los Documentos de Google van convertidos).
+  /// Devuelve el contenido y el nombre con la extensión que corresponde.
+  static Future<(Stream<List<int>>, String)> download(Account a, DriveItem it) async {
+    if (!canSave(it)) throw Exception('"${it.name}" no se puede descargar.');
     final ex = _export(it.mime);
     final url = ex == null
         ? Uri.https('www.googleapis.com', '/drive/v3/files/${it.id}', {'alt': 'media'})
@@ -117,9 +118,16 @@ class Offline {
     if (res.statusCode != 200) throw Exception('Drive respondió ${res.statusCode} con "${it.name}"');
     var name = it.name;
     if (ex != null && !name.toLowerCase().endsWith(ex.$2)) name += ex.$2;
+    return (res.stream, name);
+  }
+
+  /// Descarga (o vuelve a descargar) un archivo al equipo.
+  static Future<void> save(Account a, DriveItem it, {bool notify = true}) async {
+    if (!canSave(it)) throw Exception('"${it.name}" no se puede guardar sin conexión.');
+    final (stream, name) = await download(a, it);
     var bytes = 0;
     final path = await files.saveStream(
-        a.email, '${it.id}_$name', res.stream.map((chunk) {
+        a.email, '${it.id}_$name', stream.map((chunk) {
       bytes += chunk.length;
       return chunk;
     }));

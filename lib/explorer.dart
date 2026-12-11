@@ -11,6 +11,7 @@ import 'disks.dart';
 import 'drag_drop.dart';
 import 'local_files/local_files.dart' show canDropFromSystem, listenLinkDrops;
 import 'local_upload.dart';
+import 'save_local.dart';
 import 'side_tree.dart';
 
 enum SortBy { size, name, date }
@@ -85,6 +86,7 @@ void showItemDetails(BuildContext context, Account account, AccountIndex idx, Dr
                 label: const Text('Abrir en Drive'),
               ),
             ...offlineButtons(context, account, idx, it, () => Navigator.pop(ctx)),
+            ...saveLocalButtons(context, account, idx, it, () => Navigator.pop(ctx)),
             ...actionButtons(context, account, idx, it, () => Navigator.pop(ctx)),
             ...diskButtons(context, account, idx, it, () => Navigator.pop(ctx)),
             ...uploadButtons(context, account, idx, it, () => Navigator.pop(ctx)),
@@ -455,6 +457,9 @@ class ExplorerPaneState extends State<ExplorerPane> {
       _snack('Entrá a una carpeta (por ejemplo Mi unidad) para soltar ahí.');
       return;
     }
+    if (d.files.isNotEmpty && d.files.every((f) => isOwnDragPath(f.path))) {
+      return; // es lo que se está arrastrando desde la app hacia el Explorador
+    }
     if (d.files.isEmpty) {
       final raw = d.rawText ?? '';
       if (driveIdsIn(raw).isNotEmpty) await dropDriveLinks(context, raw, account, idx, dest);
@@ -580,6 +585,17 @@ class ExplorerPaneState extends State<ExplorerPane> {
                         if (mounted) setState(() => _sel = null);
                       },
               ),
+              if (canSaveLocal)
+                IconButton(
+                  tooltip: saveLocalLabel,
+                  icon: const Icon(Icons.save_alt),
+                  onPressed: items.isEmpty
+                      ? null
+                      : () async {
+                          await saveLocalCopies(context, account, idx, items);
+                          if (mounted) setState(() => _sel = null);
+                        },
+                ),
               FilledButton.tonalIcon(
                 icon: const Icon(Icons.delete_outline),
                 label: const Text('Papelera'),
@@ -647,7 +663,7 @@ class ExplorerPaneState extends State<ExplorerPane> {
     Widget w = droppable ? _driveTarget(it.id, tile) : tile(false);
     if (!_draggable(it)) return w;
     final items = (_sel != null && _sel!.contains(it.id)) ? _selectedItems : [it];
-    return Draggable<DriveDrag>(
+    final drag = Draggable<DriveDrag>(
       data: DriveDrag(account, idx, items),
       // con el dedo, el arrastre empieza moviendo hacia el costado (hacia arriba/abajo se desplaza la lista)
       affinity: defaultTargetPlatform == TargetPlatform.android ? Axis.horizontal : null,
@@ -656,6 +672,16 @@ class ExplorerPaneState extends State<ExplorerPane> {
       onDragStarted: _activate,
       child: w,
     );
+    if (!canDragToSystem) return drag;
+    // Windows: el ícono ⠿ (fuera del arrastre interno) lleva copias al Explorador.
+    return Row(children: [
+      Expanded(child: drag),
+      DragToSystemHandle(
+        account: account,
+        index: idx,
+        items: () => (_sel != null && _sel!.contains(it.id)) ? _selectedItems : [it],
+      ),
+    ]);
   }
 
   @override

@@ -14,7 +14,7 @@
 | URL publicada | https://luchorcompartidos.github.io/multigdrive/ (rama `gh-pages`) |
 | Tipo | Flutter: Android APK + Windows (.exe instalador y .zip portable) + Web (limitada: acceso ~1 h, índice no persiste) |
 | Estado | Prototipo (casi todo verificado solo compilando; faltan pruebas con cuentas reales) |
-| Última versión (Release) | v0.3.11 — 2026-12-10 |
+| Última versión (Release) | v0.3.12 — 2026-12-11 |
 | Se conecta con | Google Drive API (y Gmail para "Gmail pesado"), proyecto de Google Cloud `multi-gdrive-admin`; Mi Panel |
 | Dispositivos viejos (Android 5/6) | Sin definir (preguntado el 2026-12-09) |
 | Guías del repo home que aplican | `ESTANDAR-VERSIONES.md`; de `GUIA-TECNICA.md`: "Entorno de Claude para probar" (navegador integrado, para la versión web); `APK-DISPOSITIVOS-VIEJOS.md` solo si arriba dice Sí |
@@ -22,19 +22,23 @@
 Mi Panel: filas `https://luchorcompartidos.github.io/multigdrive/` y `github-apk:luchorcompartidos/multigdrive`.
 
 ## 2. Etapa actual
-**E30 — Hoja de detalle cortada en el celular (v0.3.11)**
-- Objetivo: que se puedan ver y tocar todos los botones de la hoja de detalle de un archivo/carpeta.
-- Hecho: la hoja ocupa como máximo el 85 % de la pantalla y se desplaza (deslizar hacia arriba para ver los botones de abajo:
-  Mover a otra cuenta, Subir archivos/carpeta aquí, etc.). Lo mismo en la hoja "Exportar" del analizador.
-- Probado 2026-12-11: OK en celular y PC. Falta en tablets (va con el pendiente 3).
+**E31 — Guardar en Windows/Android y arrastrar al Explorador (v0.3.12)**
+- Objetivo: sacar copias de carpetas y archivos de Drive a una carpeta del equipo.
+- Hecho: botón "Guardar en Windows…" / "Guardar en Android…" en la hoja de detalle y en la barra de selección;
+  en Windows, ícono ⠿ al final de cada fila para arrastrar al Explorador (el 1er arrastre descarga, el 2do arrastra).
+  Detalle: `DESARROLLO-TECNICO.md` A.5.
+- Falta: probarlo (pendiente 1).
 
 ## 3. Pendientes (en orden: el primero es la próxima tarea)
-1. Probar v0.3.10: carpeta vacía, carpeta con solo subcarpetas vacías (las dos llevan `_{VACIA}`), subir un archivo a una de ellas y "Actualizar"
+1. Probar v0.3.12: "Guardar en…" con un archivo, un Documento de Google, una carpeta con subcarpetas y una selección
+   (Windows y Android); en Windows, arrastrar el ícono ⠿ de un archivo y de una carpeta al Explorador (1ra vez descarga,
+   2da arrastra) y ver que después el mouse/arrastre interno sigan bien — listo cuando: el usuario confirma o manda capturas.
+2. Probar v0.3.10: carpeta vacía, carpeta con solo subcarpetas vacías (las dos llevan `_{VACIA}`), subir un archivo a una de ellas y "Actualizar"
    (se les saca el sufijo a ella y a las de arriba); botón Actualizar desde el explorador parado en una cuenta (esa va primero) y el aviso final — listo cuando: el usuario confirma o manda capturas de lo que falla.
-2. Probar v0.3.9 (arrastrar y soltar, dos paneles, links de Drive, Subir archivos/carpeta) en PC, celular y tablets.
-3. Probar en las tablets la hoja de detalle desplazable (v0.3.11; en celular y PC ya anduvo).
-4. Definir "Dispositivos viejos" (si la app tiene que andar en las tablets con Android 5/6).
-5. Pruebas reales del resto de las funciones (desde E5) y correcciones (mandar capturas).
+3. Probar v0.3.9 (arrastrar y soltar, dos paneles, links de Drive, Subir archivos/carpeta) en PC, celular y tablets.
+4. Probar en las tablets la hoja de detalle desplazable (v0.3.11; en celular y PC ya anduvo).
+5. Definir "Dispositivos viejos" (si la app tiene que andar en las tablets con Android 5/6).
+6. Pruebas reales del resto de las funciones (desde E5) y correcciones (mandar capturas).
 - Dudas abiertas / pendientes sin orden:
   - [ ] Probar `explorer /select` en Windows (v0.3.6).
   - [ ] Notificaciones con la app cerrada en Windows (tarea programada).
@@ -52,6 +56,8 @@ Mi Panel: filas `https://luchorcompartidos.github.io/multigdrive/` y `github-apk
 - 2026-12-10 Hojas inferiores con muchos botones: `isScrollControlled` + altura máx. 85 % + desplazables (no cortar en celulares).
 - 2026-12-10 "Actualizar" ahora reindexa todo (antes solo la cuota); la cuenta activa es la del último panel del explorador usado.
 - 2026-12-11 Migrado a la mecánica con `CLAUDE.md` (historial en `CHANGELOG.md`).
+- 2026-12-11 Sacar copias al equipo: "Guardar en Windows/Android…" (nunca pisa, agrega " (1)"); arrastrar al Explorador solo
+  en Windows con ícono ⠿ y código nativo propio (no `super_drag_and_drop`, que rompe soltar desde el Explorador) — ver A.5.
 
 ## 5. Datos técnicos de esta app
 - Flutter (un solo código). `android/`, `windows/` y `web/` **no están en el repo**: las genera `flutter create` en GitHub Actions y `tool/patch_platforms.py` les aplica los ajustes.

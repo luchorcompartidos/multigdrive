@@ -100,6 +100,11 @@ jobs:
             --base-href "/${{ github.event.repository.name }}/" \
             --dart-define=APP_VERSION=${{ needs.version.outputs.version }}
           sed -i 's#<title>[^<]*</title>#<title>Multi G-DRIVE</title>#' build/web/index.html
+          # Archivos de la app con ?v=<versión>: al recargar por una versión nueva no salen de la caché del navegador
+          V="${{ needs.version.outputs.version }}"
+          sed -i "s#'flutter_bootstrap.js'#'flutter_bootstrap.js?v=$V'#" build/web/index.html
+          sed -i "s#\"main.dart.js\"#\"main.dart.js?v=$V\"#" build/web/flutter_bootstrap.js
+          grep -o "flutter_bootstrap.js[^']*" build/web/index.html; grep -o 'main.dart.js[^"]*' build/web/flutter_bootstrap.js || true
           cp build/web/index.html build/web/404.html
       - name: Publicar en la rama gh-pages
         uses: peaceiris/actions-gh-pages@v4
@@ -229,6 +234,14 @@ jobs:
           path: out
           pattern: "{android,windows}"
           merge-multiple: true
+      - name: Copias con nombre fijo (link a la última versión y actualizador de la app)
+        env:
+          V: ${{ needs.version.outputs.version }}
+        run: |
+          cp "out/multigdrive-v$V.apk" out/multigdrive.apk
+          cp "out/multigdrive-windows-v$V.zip" out/multigdrive-windows.zip
+          cp "out/multigdrive-setup-v$V.exe" out/multigdrive-setup.exe
+          ls -l out
       - uses: softprops/action-gh-release@v2
         with:
           tag_name: v${{ needs.version.outputs.version }}

@@ -7,6 +7,7 @@ import 'package:url_launcher/url_launcher.dart';
 
 import 'accounts.dart';
 import 'actions.dart';
+import 'actualizador.dart';
 import 'analyzer.dart';
 import 'audit.dart';
 import 'background.dart';
@@ -83,6 +84,35 @@ class _HomePageState extends State<HomePage> {
   List<ReleaseInfo> _releases = [];
   final IndexStore _indexes = IndexStore();
 
+  /// Aviso de versión nueva: consulta al abrir, al volver a la app y cada 30 min (estándar caja de apps).
+  VersionNueva? _nueva;
+  bool _actualizando = false;
+
+  /// Web: si al abrir llegó una copia vieja y en los primeros 8 s no se tocó nada, recarga sola (una vez por versión).
+  final DateTime _inicio = DateTime.now();
+  bool _tocado = false;
+  late final Actualizador _act = Actualizador(
+    instalada: Config.appVersion,
+    onNueva: (n) {
+      if (!mounted) return;
+      setState(() => _nueva = n);
+      // El Changelog del número de versión también se pone al día.
+      Updates.fetch().then((r) {
+        if (mounted && r.isNotEmpty) setState(() => _releases = r);
+      });
+      _recargaSola(n);
+    },
+  );
+
+  Future<void> _recargaSola(VersionNueva n) async {
+    if (!auth.isWeb || _tocado) return;
+    if (DateTime.now().difference(_inicio) > const Duration(seconds: 8)) return;
+    final prefs = await SharedPreferences.getInstance();
+    if (prefs.getString('mgd_recarga_sola') == n.tag) return; // ya se intentó con esta versión
+    await prefs.setString('mgd_recarga_sola', n.tag);
+    if (!_tocado) await _act.actualizar(n);
+  }
+
   AccountStore get store => widget.store;
 
   ReleaseInfo? get _newer {
@@ -129,10 +159,12 @@ class _HomePageState extends State<HomePage> {
     Updates.fetch().then((r) {
       if (mounted) setState(() => _releases = r);
     });
+    unawaited(_act.iniciar());
   }
 
   @override
   void dispose() {
+    _act.detener();
     indexChanged.removeListener(_onIndexChange);
     Offline.changed.removeListener(_onIndexChange);
     _sub?.cancel();
@@ -345,14 +377,18 @@ class _HomePageState extends State<HomePage> {
     return 'Índice: ${idx.fileCount} archivos · ${_fmtDate(idx.date)}';
   }
 
-  void _openUpdate(ReleaseInfo r) {
-    final ext = platform.installerExtension();
-    if (ext.isEmpty) {
-      platform.reloadPage();
-      return;
+  /// Web: recarga. Android: baja el APK (Android pide confirmar). Windows: baja, cierra, actualiza y vuelve a abrir
+  /// (con el setup si se instaló con el setup; si es la portable, con el .zip).
+  Future<void> _actualizar(VersionNueva v) async {
+    if (platform.installerExtension() == '.exe') {
+      setState(() => _actualizando = true);
+      _snack('Bajando ${v.tag}… la app se cierra y se vuelve a abrir sola.');
     }
-    launchUrl(Uri.parse(r.assetEndingWith(ext) ?? r.htmlUrl),
-        mode: LaunchMode.externalApplication);
+    try {
+      await _act.actualizar(v);
+    } finally {
+      if (mounted) setState(() => _actualizando = false);
+    }
   }
 
   void _showVersion() {
@@ -511,19 +547,32 @@ class _HomePageState extends State<HomePage> {
     final quotas = accounts.where((a) => a.quota != null).map((a) => a.quota!);
     final total = Quota.sum(quotas);
     final alerts = accounts.where(store.overAlert).length;
-    final newer = _newer;
+    final nueva = _nueva;
+    final ext = platform.installerExtension();
 
     final header = Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-      if (newer != null)
+      if (nueva != null)
         Card(
           color: Theme.of(context).colorScheme.primaryContainer,
           child: ListTile(
             leading: const Icon(Icons.system_update),
-            title: Text('Hay una versión nueva (v${newer.version})'),
-            trailing: FilledButton(
-              onPressed: () => _openUpdate(newer),
-              child: Text(platform.installerExtension().isEmpty ? 'Recargar' : 'Descargar'),
-            ),
+            title: Text('Hay una versión nueva (${nueva.tag})'),
+            subtitle: Text(switch (ext) {
+              '.apk' => 'Se baja el APK; Android pide confirmar la instalación.',
+              '.exe' => 'Se cierra, se actualiza y se vuelve a abrir.',
+              _ => 'Tocá Recargar (o cerrá y volvé a abrir la página).',
+            }),
+            trailing: _actualizando
+                ? const SizedBox(
+                    width: 24, height: 24, child: CircularProgressIndicator(strokeWidth: 3))
+                : FilledButton(
+                    onPressed: () => _actualizar(nueva),
+                    child: Text(switch (ext) {
+                      '.apk' => 'Descargar',
+                      '.exe' => 'Actualizar',
+                      _ => 'Recargar',
+                    }),
+                  ),
           ),
         ),
       if (!auth.configOk())
@@ -588,7 +637,10 @@ class _HomePageState extends State<HomePage> {
       ],
     ]);
 
-    return Scaffold(
+    return Listener(
+      // cualquier toque cancela la recarga sola de la web (primeros 8 s)
+      onPointerDown: (_) => _tocado = true,
+      child: Scaffold(
       appBar: AppBar(
         title: const Text('Multi G-DRIVE'),
         actions: [
@@ -745,7 +797,7 @@ class _HomePageState extends State<HomePage> {
           );
         },
       )),
-    );
+    ));
   }
 }
 

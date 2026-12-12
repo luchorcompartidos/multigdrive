@@ -1,4 +1,6 @@
 ; Instalador de Multi G-DRIVE para Windows (Inno Setup 6).
+; Estándar caja de apps (plantilla/instalador-windows.iss del repo home): solo para este usuario, sin permiso de
+; administrador, así el actualizador de la app lo corre en silencio (/VERYSILENT). AppId fijo: no cambiarlo nunca.
 ; Lo compila GitHub Actions: ISCC /DAppVersion=0.1.3 /DAppVersionFull=0.1.3 /DSourceDir=... /DOutputDir=...
 
 #define MyAppName "Multi G-DRIVE"
@@ -11,11 +13,10 @@ AppVersion={#AppVersion}
 AppVerName={#MyAppName} v{#AppVersionFull}
 AppPublisher=luchorcompartidos
 AppPublisherURL=https://github.com/luchorcompartidos/multigdrive
-DefaultDirName={autopf}\{#MyAppName}
+DefaultDirName={localappdata}\Programs\{#MyAppName}
 DefaultGroupName={#MyAppName}
 DisableProgramGroupPage=yes
 PrivilegesRequired=lowest
-PrivilegesRequiredOverridesAllowed=dialog
 ArchitecturesAllowed=x64compatible
 ArchitecturesInstallIn64BitMode=x64compatible
 OutputDir={#OutputDir}
